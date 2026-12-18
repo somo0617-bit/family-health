@@ -480,7 +480,7 @@
   }
   .time-row {
     display: grid;
-    grid-template-columns: 1fr 130px;
+    grid-template-columns: 1fr 170px;
     align-items: center;
     gap: 10px;
     padding: 11px 0;
@@ -504,10 +504,12 @@
     color: var(--text);
     border-radius: 12px;
     padding: 10px 12px;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
     font-family: 'JetBrains Mono', 'Pretendard', monospace;
     text-align: center;
+    padding-left: 8px;
+    padding-right: 6px;
     outline: none;
     -webkit-appearance: none;
     appearance: none;
@@ -893,22 +895,23 @@
     return `${ampm} ${h}:${String(m).padStart(2, "0")}`;
   }
 
-  function nextReminder(times) {
+  function nextReminder(times, data) {
     const nm = nowMinutes();
     for (const s of SLOTS) {
-      if (minutesOf(times[s.id]) > nm) return { slot: s, time: times[s.id] };
+      if (minutesOf(times[s.id]) > nm && !(data && data[s.id])) {
+        return { slot: s, time: times[s.id] };
+      }
     }
     return { slot: SLOTS[0], time: times[SLOTS[0].id], tomorrow: true };
   }
 
   function dueSlot(data, times) {
-    // 시간이 지났는데 아직 안 먹은 약 중 가장 늦은 것
+    // 시간이 지났는데 아직 안 먹은 약 중 가장 이른 것
     const nm = nowMinutes();
-    let found = null;
     for (const s of SLOTS) {
-      if (minutesOf(times[s.id]) <= nm && !data[s.id]) found = s;
+      if (minutesOf(times[s.id]) <= nm && !data[s.id]) return s;
     }
-    return found;
+    return null;
   }
 
   /* ── 화면 ─────────────────────────────────────────── */
@@ -951,11 +954,13 @@
       leftCups > 0 ? `목표까지 ${leftCups}컵 (${(leftCups * 250).toLocaleString()}ml) 남았어요` : "오늘 물 목표 달성! 🎉";
 
     // 다음 알림 안내
-    const nx = nextReminder(times);
     const nextLine = $("nextLine");
     if (!remindersOn()) {
       nextLine.innerHTML = "⏰ 알림이 꺼져 있어요 · <b>⏰ 버튼으로 켜기</b>";
+    } else if (doneCnt === 3) {
+      nextLine.innerHTML = "✅ 오늘 약 3번 모두 챙겼어요";
     } else {
+      const nx = nextReminder(times, data);
       const prefix = nx.tomorrow ? "내일" : "다음";
       nextLine.innerHTML = `⏰ ${prefix} 알림 · <b>${nx.slot.short} ${fmt12(nx.time)}</b>`;
     }
@@ -1258,11 +1263,11 @@
     ctx.fillText(done === 3 ? "👍 잘 챙겼어요" : "조금만 더!", 580, 926);
 
     // 푸터
-    ctx.fillStyle = "#8AA0B4";
-    ctx.font = "600 26px 'Pretendard',sans-serif";
+    ctx.fillStyle = "#6B8298";
+    ctx.font = "600 28px 'Pretendard',sans-serif";
     const foot = "우리 가족 건강관리 · 매일 챙기는 하루";
     const fw = ctx.measureText(foot).width;
-    ctx.fillText(foot, (S - fw) / 2, 1010);
+    ctx.fillText(foot, (S - fw) / 2, 984);
 
     return canvas;
   }
@@ -1488,10 +1493,15 @@
       banner.classList.remove("show");
       banner.dataset.slot = "";
     }
-    const nx = nextReminder(times);
     if (remindersOn()) {
-      const prefix = nx.tomorrow ? "내일" : "다음";
-      $("nextLine").innerHTML = `⏰ ${prefix} 알림 · <b>${nx.slot.short} ${fmt12(nx.time)}</b>`;
+      const doneAll = SLOTS.every(s => data[s.id]);
+      if (doneAll) {
+        $("nextLine").innerHTML = "✅ 오늘 약 3번 모두 챙겼어요";
+      } else {
+        const nx = nextReminder(times, data);
+        const prefix = nx.tomorrow ? "내일" : "다음";
+        $("nextLine").innerHTML = `⏰ ${prefix} 알림 · <b>${nx.slot.short} ${fmt12(nx.time)}</b>`;
+      }
     }
   }, 60000);
 
