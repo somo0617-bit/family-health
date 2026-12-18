@@ -642,6 +642,23 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
+<!-- Google Analytics 4 (GA4) — 익명 사용 통계 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-275HFJ6Q5D"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  window.APP_KEY = 'family-health';
+  gtag('js', new Date());
+  gtag('config', 'G-275HFJ6Q5D', { send_page_view: false });
+  gtag('event', 'page_view', { app_name: window.APP_KEY, page_title: document.title, page_location: location.href });
+  window.gaEvent = function (name, params) {
+    try {
+      var p = { app_name: window.APP_KEY };
+      if (params) { for (var k in params) { if (Object.prototype.hasOwnProperty.call(params, k)) p[k] = params[k]; } }
+      gtag('event', name, p);
+    } catch (e) {}
+  };
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -1294,6 +1311,7 @@
   let currentSummary = "";
 
   function openShareSheet() {
+    if (window.gaEvent) window.gaEvent('app_action', { action: 'share' });
     const canvas = drawCard(currentProfile);
     currentCardCanvas = canvas;
     currentSummary = summaryLines(currentProfile);
@@ -1307,6 +1325,7 @@
   }
 
   function copySummary() {
+    if (window.gaEvent) window.gaEvent('app_action', { action: 'share_copy' });
     const text = currentSummary || summaryLines(currentProfile);
     const done = () => toast("📋 문구를 복사했어요");
     const fallback = () => {
@@ -1334,6 +1353,7 @@
   }
 
   function saveCardImage() {
+    if (window.gaEvent) window.gaEvent('app_action', { action: 'share_image' });
     const canvas = currentCardCanvas || drawCard(currentProfile);
     let dataUrl = "";
     try { dataUrl = canvas.toDataURL("image/png"); } catch (e) {}
@@ -1370,6 +1390,7 @@
   }
 
   function shareCard() {
+    if (window.gaEvent) window.gaEvent('app_action', { action: 'share' });
     const canvas = currentCardCanvas || drawCard(currentProfile);
     try {
       canvas.toBlob(blob => {
@@ -1405,6 +1426,7 @@
       data[btn.dataset.slot] = !data[btn.dataset.slot];
       writeDay(currentProfile, dStr, data);
       render();
+      if (window.gaEvent) window.gaEvent('app_action', { action: 'med_check' });
     });
   });
 
@@ -1414,6 +1436,7 @@
     data.water = (Number(data.water) || 0) + 250;
     writeDay(currentProfile, dStr, data);
     render();
+    if (window.gaEvent) window.gaEvent('app_action', { action: 'water' });
   });
 
   $("undoWaterBtn").addEventListener("click", () => {
@@ -1432,6 +1455,7 @@
     data[slot] = true;
     writeDay(currentProfile, dStr, data);
     render();
+    if (window.gaEvent) window.gaEvent('app_action', { action: 'med_check' });
     const s = SLOTS.find(x => x.id === slot);
     toast(`✓ ${s ? s.short : "약"} 복용 완료로 체크했어요`);
   });
@@ -1679,6 +1703,12 @@
   var deferred = null;
   var shown = false;
   var done = false;
+  var installAcceptedSent = false;
+  function reportInstallAccepted(src) {
+    if (installAcceptedSent) return;
+    installAcceptedSent = true;
+    if (window.gaEvent) window.gaEvent('pwa_install_accepted', { placement: src });
+  }
 
   function isStandalone() {
     try {
@@ -1729,6 +1759,7 @@
     done = true;
     hideBar();
     remember();
+    reportInstallAccepted('appinstalled');
   });
   setTimeout(showBar, 1200);
 
@@ -1780,13 +1811,14 @@
   function closeSheet() { sheet.classList.remove('is-open'); }
 
   goBtn.addEventListener('click', function () {
+    if (window.gaEvent) window.gaEvent('pwa_install_banner_click', { placement: 'bar' });
     if (deferred && typeof deferred.prompt === 'function') {
       var p = deferred;
       deferred = null;
       p.prompt();
       if (p.userChoice && p.userChoice.then) {
         p.userChoice.then(function (r) {
-          if (r && r.outcome === 'accepted') { done = true; remember(); }
+          if (r && r.outcome === 'accepted') { done = true; remember(); reportInstallAccepted('bar'); }
           hideBar();
         })['catch'](function () { hideBar(); });
       } else { hideBar(); }
@@ -1802,6 +1834,7 @@
 
   function note(msg) { sheetNote.textContent = msg; }
   copyBtn.addEventListener('click', function () {
+    if (window.gaEvent) window.gaEvent('pwa_install_banner_click', { placement: 'sheet_copy' });
     var url = location.href.split('#')[0];
     function fallback() {
       var ta = document.createElement('textarea');
@@ -1826,6 +1859,7 @@
   });
 
   chromeBtn.addEventListener('click', function () {
+    if (window.gaEvent) window.gaEvent('pwa_install_banner_click', { placement: 'sheet_chrome' });
     var url = location.href.split('#')[0];
     var bare = url.replace(/^https?:\/\//, '');
     location.href = 'intent://' + bare + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';

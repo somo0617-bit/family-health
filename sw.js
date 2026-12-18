@@ -1,5 +1,5 @@
 /* 가족 건강관리 서비스 워커 — 앱 껍데기(같은 출처)만 캐시해서 오프라인에서도 열립니다. */
-const CACHE = 'family-health-v3';
+const CACHE = 'family-health-v4';
 const SHELL = ['./', './index.html', './privacy.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
